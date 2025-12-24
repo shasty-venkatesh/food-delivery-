@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Food Delivery Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 8px 20px;
+            background: #4ade80;
+            color: white;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: all 0.3s;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        .btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: #4ade80;
+        }
+
+        .btn-success:hover {
+            background: #22c55e;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 1em;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .output {
+            background: #f9fafb;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+            border: 2px solid #e5e7eb;
+        }
+
+        .output pre {
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-size: 0.9em;
+            color: #1f2937;
+        }
+
+        .restaurant-item, .order-item {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .restaurant-item h3, .order-item h3 {
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: #667eea;
+            color: white;
+            border-radius: 12px;
+            font-size: 0.85em;
+            margin-right: 8px;
+        }
+
+        .instance-badge {
+            background: #f59e0b;
+            float: right;
+        }
+
+        .health-status {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f0fdf4;
+            border-radius: 8px;
+            border-left: 4px solid #4ade80;
+        }
+
+        .service-instance {
+            display: flex;
+            align-items: center;
+            padding: 8px;
+            margin: 5px 0;
+            background: white;
+            border-radius: 6px;
+        }
+
+        .healthy {
+            width: 12px;
+            height: 12px;
+            background: #4ade80;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+
+        .unhealthy {
+            width: 12px;
+            height: 12px;
+            background: #ef4444;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #dc2626;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border-left: 4px solid #dc2626;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🍕 Food Delivery Dashboard</h1>
+            <p style="color: #6b7280; margin-top: 10px;">Real-time monitoring with Load Balancing</p>
+            <div class="status" id="mainStatus">Checking Status...</div>
+        </header>
+
+        <div class="dashboard">
+            <!-- Health Check Card -->
+            <div class="card">
+                <h2>🏥 System Health</h2>
+                <button class="btn" onclick="checkHealth()">Check Health</button>
+                <div class="output" id="healthOutput">
+                    <p class="loading">Click "Check Health" to see service status</p>
+                </div>
+            </div>
+
+            <!-- Restaurants Card -->
+            <div class="card">
+                <h2>🍽️ Restaurants</h2>
+                <button class="btn" onclick="getRestaurants()">Get All Restaurants</button>
+                <button class="btn btn-success" onclick="showCreateRestaurant()">Create Restaurant</button>
+                
+                <div id="createRestaurantForm" style="display:none; margin-top: 15px;">
+                    <input type="text" id="restName" placeholder="Restaurant Name">
+                    <input type="text" id="restCuisine" placeholder="Cuisine Type">
+                    <input type="text" id="restMenu" placeholder="Menu Items (comma separated)">
+                    <button class="btn btn-success" onclick="createRestaurant()">Submit</button>
+                </div>
+                
+                <div class="output" id="restaurantOutput">
+                    <p class="loading">Click "Get All Restaurants" to load data</p>
+                </div>
+            </div>
+
+            <!-- Orders Card -->
+            <div class="card">
+                <h2>📦 Orders</h2>
+                <button class="btn" onclick="getOrders()">Get All Orders</button>
+                <button class="btn btn-success" onclick="showCreateOrder()">Create Order</button>
+                
+                <div id="createOrderForm" style="display:none; margin-top: 15px;">
+                    <input type="text" id="customerId" placeholder="Customer ID (e.g., CUST-001)">
+                    <select id="restaurantId">
+                        <option value="">Select Restaurant</option>
+                        <option value="REST-1">Pizza Palace</option>
+                        <option value="REST-2">Burger Hub</option>
+                    </select>
+                    <input type="text" id="orderItems" placeholder="Items (comma separated)">
+                    <button class="btn btn-success" onclick="createOrder()">Submit Order</button>
+                </div>
+                
+                <div class="output" id="orderOutput">
+                    <p class="loading">Click "Get All Orders" to load data</p>
+                </div>
+            </div>
+
+            <!-- Load Balancing Demo Card -->
+            <div class="card">
+                <h2>⚖️ Load Balancing Demo</h2>
+                <p style="margin-bottom: 15px; color: #6b7280;">Create multiple orders to see round-robin distribution</p>
+                <button class="btn" onclick="createMultipleOrders(5)">Create 5 Orders</button>
+                <button class="btn" onclick="createMultipleOrders(10)">Create 10 Orders</button>
+                <div class="output" id="loadBalanceOutput">
+                    <p class="loading">Click to create multiple orders and see load balancing in action</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8080/api';
+        const GATEWAY_HEALTH = 'http://localhost:8080/health';
+
+        // Check health on page load
+        window.onload = () => {
+            checkHealth();
+            getRestaurants();
+        };
+
+        async function checkHealth() {
+            const output = document.getElementById('healthOutput');
+            const status = document.getElementById('mainStatus');
+            output.innerHTML = '<p class="loading">Checking services...</p>';
+            
+            try {
+                const response = await fetch(GATEWAY_HEALTH);
+                const data = await response.json();
+                
+                status.innerHTML = '✅ System Online';
+                status.style.background = '#4ade80';
+                
+                let html = '<div class="health-status">';
+                html += '<h3 style="margin-bottom: 15px;">Service Status:</h3>';
+                
+                // Order Services
+                html += '<h4 style="color: #667eea; margin: 10px 0;">Order Services (Node.js):</h4>';
+                data.services.orderService.forEach(service => {
+                    const healthClass = service.healthy ? 'healthy' : 'unhealthy';
+                    const statusText = service.healthy ? 'Healthy' : 'Unhealthy';
+                    html += `<div class="service-instance">
+                        <div class="${healthClass}"></div>
+                        <span>${service.instance} - ${statusText}</span>
+                    </div>`;
+                });
+                
+                // Restaurant Services
+                html += '<h4 style="color: #667eea; margin: 10px 0;">Restaurant Services (Python):</h4>';
+                data.services.restaurantService.forEach(service => {
+                    const healthClass = service.healthy ? 'healthy' : 'unhealthy';
+                    const statusText = service.healthy ? 'Healthy' : 'Unhealthy';
+                    html += `<div class="service-instance">
+                        <div class="${healthClass}"></div>
+                        <span>${service.instance} - ${statusText}</span>
+                    </div>`;
+                });
+                
+                html += '</div>';
+                output.innerHTML = html;
+            } catch (error) {
+                status.innerHTML = '❌ System Offline';
+                status.style.background = '#ef4444';
+                output.innerHTML = `<div class="error">Error: ${error.message}<br>Make sure services are running!</div>`;
+            }
+        }
+
+        async function getRestaurants() {
+            const output = document.getElementById('restaurantOutput');
+            output.innerHTML = '<p class="loading">Loading restaurants...</p>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/restaurants`);
+                const data = await response.json();
+                
+                let html = '';
+                data.restaurants.forEach(restaurant => {
+                    html += `<div class="restaurant-item">
+                        <span class="badge instance-badge">${data.instance}</span>
+                        <h3>🍽️ ${restaurant.name}</h3>
+                        <p><strong>Cuisine:</strong> ${restaurant.cuisine}</p>
+                        <p><strong>Rating:</strong> ⭐ ${restaurant.rating}</p>
+                        <p><strong>Menu:</strong> ${restaurant.menu.join(', ')}</p>
+                    </div>`;
+                });
+                
+                output.innerHTML = html || '<p>No restaurants found</p>';
+            } catch (error) {
+                output.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+            }
+        }
+
+        function showCreateRestaurant() {
+            const form = document.getElementById('createRestaurantForm');
+            form.style.display = form.style.display === 'none' ? 'block' : 'none';
+        }
+
+        async function createRestaurant() {
+            const name = document.getElementById('restName').value;
+            const cuisine = document.getElementById('restCuisine').value;
+            const menu = document.getElementById('restMenu').value.split(',').map(item => item.trim());
+            
+            try {
+                const response = await fetch(`${API_BASE}/restaurants`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, cuisine, rating: 4.0, menu })
+                });
+                
+                const data = await response.json();
+                alert('Restaurant created successfully!');
+                document.getElementById('createRestaurantForm').style.display = 'none';
+                getRestaurants();
+            } catch (error) {
+                alert(`Error: ${error.message}`);
+            }
+        }
+
+        async function getOrders() {
+            const output = document.getElementById('orderOutput');
+            output.innerHTML = '<p class="loading">Loading orders...</p>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/orders`);
+                const data = await response.json();
+                
+                let html = '';
+                data.orders.forEach(order => {
+                    html += `<div class="order-item">
+                        <span class="badge instance-badge">${data.instance}</span>
+                        <h3>📦 ${order.id}</h3>
+                        <p><strong>Customer:</strong> ${order.customerId}</p>
+                        <p><strong>Restaurant:</strong> ${order.restaurantId}</p>
+                        <p><strong>Items:</strong> ${order.items.join(', ')}</p>
+                        <p><strong>Status:</strong> <span class="badge">${order.status}</span></p>
+                        <p><strong>Processed By:</strong> ${order.processedBy}</p>
+                    </div>`;
+                });
+                
+                output.innerHTML = html || '<p>No orders found</p>';
+            } catch (error) {
+                output.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+            }
+        }
+
+        function showCreateOrder() {
+            const form = document.getElementById('createOrderForm');
+            form.style.display = form.style.display === 'none' ? 'block' : 'none';
+        }
+
+        async function createOrder() {
+            const customerId = document.getElementById('customerId').value;
+            const restaurantId = document.getElementById('restaurantId').value;
+            const items = document.getElementById('orderItems').value.split(',').map(item => item.trim());
+            
+            try {
+                const response = await fetch(`${API_BASE}/orders`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ customerId, restaurantId, items })
+                });
+                
+                const data = await response.json();
+                alert(`Order created successfully! Processed by: ${data.order.processedBy}`);
+                document.getElementById('createOrderForm').style.display = 'none';
+                getOrders();
+            } catch (error) {
+                alert(`Error: ${error.message}`);
+            }
+        }
+
+        async function createMultipleOrders(count) {
+            const output = document.getElementById('loadBalanceOutput');
+            output.innerHTML = '<p class="loading">Creating orders and distributing load...</p>';
+            
+            const instances = {};
+            
+            for (let i = 1; i <= count; i++) {
+                try {
+                    const response = await fetch(`${API_BASE}/orders`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            customerId: `CUST-${i}`,
+                            restaurantId: i % 2 === 0 ? 'REST-1' : 'REST-2',
+                            items: ['Pizza', 'Burger']
+                        })
+                    });
+                    
+                    const data = await response.json();
+                    const instance = data.order.processedBy;
+                    instances[instance] = (instances[instance] || 0) + 1;
+                    
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                } catch (error) {
+                    console.error('Error creating order:', error);
+                }
+            }
+            
+            let html = '<div class="health-status">';
+            html += `<h3>✅ Created ${count} orders</h3>`;
+            html += '<h4 style="margin-top: 15px; color: #667eea;">Load Distribution:</h4>';
+            
+            Object.keys(instances).forEach(instance => {
+                html += `<div class="service-instance">
+                    <div class="healthy"></div>
+                    <span>${instance}: ${instances[instance]} orders</span>
+                </div>`;
+            });
+            
+            html += '</div>';
+            output.innerHTML = html;
+            
+            getOrders();
+        }
+    </script>
+</body>
+</html>

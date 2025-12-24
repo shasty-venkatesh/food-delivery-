@@ -1,0 +1,91 @@
+version: '3.8'
+
+services:
+  # API Gateway - Frontend communication with load balancing
+  api-gateway:
+    build: ./api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+    depends_on:
+      - order-service-1
+      - order-service-2
+      - order-service-3
+      - restaurant-service-1
+      - restaurant-service-2
+    networks:
+      - food-delivery-network
+
+  # Service Gateway - Inter-service communication with load balancing
+  service-gateway:
+    build: ./service-gateway
+    ports:
+      - "4000:4000"
+    environment:
+      - PORT=4000
+    depends_on:
+      - order-service-1
+      - order-service-2
+      - order-service-3
+      - restaurant-service-1
+      - restaurant-service-2
+    networks:
+      - food-delivery-network
+
+  # Order Service - Instance 1 (Node.js)
+  order-service-1:
+    build: ./order-service
+    environment:
+      - PORT=3001
+      - INSTANCE_ID=order-service-1
+      - SERVICE_GATEWAY=http://service-gateway:4000
+    networks:
+      - food-delivery-network
+    restart: unless-stopped
+
+  # Order Service - Instance 2 (Node.js)
+  order-service-2:
+    build: ./order-service
+    environment:
+      - PORT=3001
+      - INSTANCE_ID=order-service-2
+      - SERVICE_GATEWAY=http://service-gateway:4000
+    networks:
+      - food-delivery-network
+    restart: unless-stopped
+
+  # Order Service - Instance 3 (Node.js)
+  order-service-3:
+    build: ./order-service
+    environment:
+      - PORT=3001
+      - INSTANCE_ID=order-service-3
+      - SERVICE_GATEWAY=http://service-gateway:4000
+    networks:
+      - food-delivery-network
+    restart: unless-stopped
+
+  # Restaurant Service - Instance 1 (Python)
+  restaurant-service-1:
+    build: ./restaurant-service
+    environment:
+      - PORT=3002
+      - INSTANCE_ID=restaurant-service-1
+    networks:
+      - food-delivery-network
+    restart: unless-stopped
+
+  # Restaurant Service - Instance 2 (Python)
+  restaurant-service-2:
+    build: ./restaurant-service
+    environment:
+      - PORT=3002
+      - INSTANCE_ID=restaurant-service-2
+    networks:
+      - food-delivery-network
+    restart: unless-stopped
+
+networks:
+  food-delivery-network:
+    driver: bridge
